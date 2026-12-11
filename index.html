@@ -123,6 +123,16 @@
      non una tabella gestionale. Il primo posto e la propria squadra si
      riconoscono a colpo d'occhio; dal 4° posto in poi lo stile resta sobrio
      per restare leggibile anche con molti giocatori in lega. */
+  .iscritti-card{padding:14px;}
+  .iscritti-title{display:flex; align-items:center; gap:8px; margin:0 0 4px;}
+  .iscritti-title span{font-family:'Work Sans',sans-serif; font-size:13px; background:var(--gold); color:#1d1408; border-radius:999px; padding:1px 9px;}
+  .iscritti-list{display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:8px;}
+  .iscritto{display:flex; align-items:center; gap:9px; padding:8px 9px; border-radius:11px; background:rgba(255,255,255,.04); border:1px solid var(--line);}
+  .iscritto.mine{border-color:var(--gold);}
+  .iscritto .classifica-avatar{width:44px; height:44px; flex:0 0 44px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:800; color:#fff;}
+  .iscritto-txt{min-width:0; display:flex; flex-direction:column; line-height:1.2;}
+  .iscritto-txt b{font-size:13.5px; overflow-wrap:anywhere;}
+  .iscritto-txt small{font-size:11.5px; color:var(--ink-dim);}
   .classifica-row-card{background:var(--panel); border:1px solid var(--line); border-radius:13px; margin-bottom:9px; overflow:hidden; position:relative;}
   .classifica-row-card.mine{border-color:var(--gold);}
   .classifica-row-card.pos-1{border:2px solid #9c7734; background-image:url(bg-legno-texture.jpg); background-size:200px; background-repeat:repeat; box-shadow:0 6px 18px rgba(0,0,0,.35);}
@@ -1737,7 +1747,17 @@
     var prevPos = started ? standingsDelta() : {};
     var html = heroBanner('hero-classifica.png', 'Classifica', 'Tocca una squadra per i dettagli.');
     if (!started){
-      html += '<div class="card empty" style="text-align:center;"><img src="char-vuoto.png" alt="" class="hero-illus sm">La stagione non è ancora iniziata: la classifica apparirà dopo la prima puntata confermata.</div>';
+      var iscritti = state.teams.slice().sort(function(a,b){ return String(a.created_at||"").localeCompare(String(b.created_at||"")); });
+      html += '<div class="card iscritti-card"><h3 class="iscritti-title">La Brigata degli iscritti <span>'+iscritti.length+'</span></h3>'
+        + '<p class="muted" style="margin:0 0 10px;">La classifica partirà dopo la prima puntata di gara. Intanto, ecco chi è già in cucina:</p>'
+        + '<div class="iscritti-list">'
+        + iscritti.map(function(t){
+            var mine = state.myTeam && t.id===state.myTeam.id;
+            var who = (t.profiles && t.profiles.display_name) || "";
+            return '<div class="iscritto'+(mine?' mine':'')+'">' + teamAvatarHtml(t)
+              + '<div class="iscritto-txt"><b>'+esc(displayName(t))+'</b>'+(who && who!==displayName(t)?'<small>'+esc(who)+'</small>':'')+'</div></div>';
+          }).join("")
+        + '</div></div>';
     } else {
       var myLeading = state.myTeam && standings.length && standings[0].team.id===state.myTeam.id;
       if (myLeading){
