@@ -132,6 +132,10 @@
   #card-lightbox img.foto-zoom{width:min(80vw,360px); height:min(80vw,360px); max-height:none; object-fit:cover; border-radius:20px; border:3px solid var(--gold);}
   #card-lightbox-cap{color:#fff3de; font-family:'Fraunces',serif; font-size:20px; text-align:center; text-shadow:0 2px 6px rgba(0,0,0,.6);}
   #card-lightbox-cap:empty{display:none;}
+  #card-lightbox{touch-action:none; overflow:hidden;}
+  #card-lightbox img{transform-origin:50% 50%; will-change:transform; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;}
+  #card-lightbox-hint{color:rgba(255,243,222,.75); font-size:13px; text-align:center;}
+  #card-lightbox-x{position:absolute; top:calc(14px + env(safe-area-inset-top)); right:14px; width:44px; height:44px; border-radius:50%; border:2px solid var(--gold); background:rgba(29,20,8,.85); color:#fff3de; font-size:22px; line-height:1; display:flex; align-items:center; justify-content:center; z-index:2;}
   .iscritto{display:flex; align-items:center; gap:9px; padding:8px 9px; border-radius:11px; background:rgba(255,255,255,.04); border:1px solid var(--line);}
   .iscritto.mine{border-color:var(--gold);}
   .iscritto .classifica-avatar{width:60px; height:60px; flex:0 0 60px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:800; color:#fff;}
@@ -441,7 +445,7 @@
   .step-text{font-size:13.5px; line-height:1.45; color:#4a3a20;}
   .install-banner-inner span{flex:1; min-width:180px; line-height:1.4;}
   .install-banner-inner .btn{flex-shrink:0;}
-  #card-lightbox{position:fixed; inset:0; background:rgba(0,0,0,.75); display:none; align-items:center; justify-content:center; z-index:999; padding:24px;}
+  #card-lightbox{position:fixed; inset:0; background:rgba(0,0,0,.9); display:none; align-items:center; justify-content:center; z-index:999; padding:24px;}
   #card-lightbox.open{display:flex;}
   #card-lightbox img{max-width:min(90vw,420px); max-height:85vh; border-radius:14px; box-shadow:0 10px 40px rgba(0,0,0,.5);}
   #card-detail-modal{position:fixed; inset:0; z-index:200; display:none; align-items:flex-end; justify-content:center;}
@@ -600,7 +604,7 @@
 </head>
 <body>
 
-<div id="card-lightbox"><img id="card-lightbox-img" src="" alt=""><div id="card-lightbox-cap"></div></div>
+<div id="card-lightbox"><button type="button" id="card-lightbox-x" aria-label="Chiudi">✕</button><img id="card-lightbox-img" src="" alt="" draggable="false"><div id="card-lightbox-cap"></div><div id="card-lightbox-hint">Doppio tocco o due dita per ingrandire</div></div>
 
 <div id="auth-screen">
   <div class="auth-wrap">
@@ -3289,7 +3293,86 @@
     im.classList.toggle("foto-zoom", !!foto);
     document.getElementById("card-lightbox-cap").textContent = cap||"";
     document.getElementById("card-lightbox").classList.add("open");
+    fmcZoom.reset();
   }
+  /* Zoom nella finestra delle immagini: doppio tocco, due dita, rotellina; trascina per spostarti. */
+  var fmcZoom = (function(){
+    var box, img, s=1, tx=0, ty=0, pts={}, startDist=0, startS=1, startMid=null, startT=null,
+        moved=false, lastTap=0, closeTimer=null, downAt=null;
+    var atx=0, aty=0;
+    function apply(){ atx=tx; aty=ty; img.style.transform = 'translate('+tx+'px,'+ty+'px) scale('+s+')'; }
+    function clamp(){
+      if (s<=1){ s=1; tx=0; ty=0; return; }
+      var mx = img.offsetWidth*(s-1)/2, my = img.offsetHeight*(s-1)/2;
+      tx = Math.max(-mx, Math.min(mx, tx)); ty = Math.max(-my, Math.min(my, ty));
+    }
+    function center(){ var ir = img.getBoundingClientRect();
+      return {x: ir.left + ir.width/2 - atx, y: ir.top + ir.height/2 - aty}; }
+    function zoomAt(newS, px, py){
+      var c = center(); newS = Math.max(1, Math.min(5, newS));
+      // il punto sotto il dito resta fermo
+      var dx = px - c.x - tx, dy = py - c.y - ty;
+      tx = tx - dx*(newS/s - 1); ty = ty - dy*(newS/s - 1); s = newS; clamp(); apply();
+    }
+    function close(){ box.classList.remove("open"); reset(); }
+    function reset(){ s=1; tx=0; ty=0; pts={}; if(img) apply(); }
+    function list(){ return Object.keys(pts).map(function(k){ return pts[k]; }); }
+    function init(){
+      box = document.getElementById("card-lightbox"); img = document.getElementById("card-lightbox-img");
+      document.getElementById("card-lightbox-x").addEventListener("click", function(e){ e.stopPropagation(); close(); });
+      box.addEventListener("pointerdown", function(e){
+        if (e.target.id==="card-lightbox-x") return;
+        pts[e.pointerId] = {x:e.clientX, y:e.clientY};
+        try{ box.setPointerCapture(e.pointerId); }catch(_){}
+        var l = list();
+        if (l.length===1){ moved=false; downAt={x:e.clientX,y:e.clientY}; startT={x:tx,y:ty}; }
+        if (l.length===2){ moved=true; startDist=Math.hypot(l[0].x-l[1].x, l[0].y-l[1].y)||1; startS=s;
+          startMid={x:(l[0].x+l[1].x)/2, y:(l[0].y+l[1].y)/2}; startT={x:tx,y:ty}; }
+      });
+      box.addEventListener("pointermove", function(e){
+        if (!pts[e.pointerId]) return;
+        pts[e.pointerId] = {x:e.clientX, y:e.clientY};
+        var l = list();
+        if (l.length>=2){
+          var d = Math.hypot(l[0].x-l[1].x, l[0].y-l[1].y);
+          var mid = {x:(l[0].x+l[1].x)/2, y:(l[0].y+l[1].y)/2};
+          var target = Math.max(1, Math.min(5, startS*d/startDist));
+          s = startS; tx = startT.x + (mid.x-startMid.x); ty = startT.y + (mid.y-startMid.y);
+          zoomAt(target, mid.x, mid.y);
+        } else if (l.length===1 && downAt){
+          var ddx = e.clientX-downAt.x, ddy = e.clientY-downAt.y;
+          if (Math.abs(ddx)+Math.abs(ddy) > 8) moved = true;
+          if (s>1){ tx = startT.x+ddx; ty = startT.y+ddy; clamp(); apply(); }
+        }
+      });
+      function up(e){
+        if (!pts[e.pointerId]) return;
+        delete pts[e.pointerId];
+        var l = list();
+        if (l.length===1){ var o=l[0]; downAt={x:o.x,y:o.y}; startT={x:tx,y:ty}; return; }
+        if (l.length>0) return;
+        if (moved || e.type==="pointercancel"){ downAt=null; return; }
+        var onImg = e.target===img || (function(){ var r=img.getBoundingClientRect();
+          return e.clientX>=r.left && e.clientX<=r.right && e.clientY>=r.top && e.clientY<=r.bottom; })();
+        var now = Date.now();
+        if (onImg && now-lastTap < 320){
+          clearTimeout(closeTimer); lastTap = 0;
+          if (s>1){ s=1; tx=0; ty=0; apply(); } else zoomAt(2.5, e.clientX, e.clientY);
+          return;
+        }
+        lastTap = now;
+        if (!onImg){ close(); return; }
+        if (s===1){ clearTimeout(closeTimer); closeTimer = setTimeout(function(){ if (lastTap===now) close(); }, 330); }
+      }
+      box.addEventListener("pointerup", up);
+      box.addEventListener("pointercancel", up);
+      box.addEventListener("wheel", function(e){ e.preventDefault(); zoomAt(s*(e.deltaY<0?1.15:1/1.15), e.clientX, e.clientY); }, {passive:false});
+      // Safari iOS: blocca il gesto di zoom della pagina dentro la finestra
+      ["gesturestart","gesturechange"].forEach(function(t){ box.addEventListener(t, function(e){ e.preventDefault(); }); });
+    }
+    if (document.readyState==="loading") document.addEventListener("DOMContentLoaded", init); else init();
+    return {reset: reset};
+  })();
   document.addEventListener("click", function(ev){
     var t = ev.target.closest(".card-thumb");
     if (t){
@@ -3307,9 +3390,6 @@
     if (ci){
       fmcOpenLightbox(ci.getAttribute("src"), "", false);
       return;
-    }
-    if (ev.target.closest("#card-lightbox")){
-      document.getElementById("card-lightbox").classList.remove("open");
     }
   });
 
