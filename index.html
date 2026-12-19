@@ -562,6 +562,12 @@
 .home-v3 .home-face.is-out .fig-photo > img.zoomabile{filter:grayscale(1);opacity:.6;}
 .home-v3 .home-face.is-empty{cursor:pointer;opacity:.8;}
 .home-v3 .home-face-plus{display:flex;align-items:center;justify-content:center;aspect-ratio:1/1;border-radius:50%;border:3px dashed rgba(232,194,106,.6);font-size:30px;color:#e8c26a;}
+.montepremi-card{display:flex;align-items:center;gap:14px;padding:12px 16px;margin-bottom:12px;background:linear-gradient(135deg,#3b2410,#1f130a);border:2px solid #c9a04a;box-shadow:0 6px 16px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,230,160,.15);}
+.montepremi-card img{width:58px;height:58px;object-fit:contain;filter:drop-shadow(0 4px 6px rgba(0,0,0,.5));}
+.montepremi-card .mp-txt{display:flex;flex-direction:column;line-height:1.1;}
+.montepremi-card .mp-label{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#e8c26a;}
+.montepremi-card .mp-val{font-family:'Fraunces',serif;font-size:32px;color:#ffe9a8;text-shadow:0 2px 8px rgba(255,200,80,.35);margin:2px 0;}
+.montepremi-card small{font-size:12px;color:#cdb48a;}
 .chef-picker{display:grid;grid-template-columns:repeat(4,1fr);gap:10px 6px;margin-top:6px;}
 .picker-head{margin-top:12px;font-size:13.5px;color:var(--ink-dim);}
 .picker-head b{color:var(--gold);font-size:15px;}
@@ -1699,6 +1705,7 @@
       + '<input type="file" accept="image/*" id="avatar-file-input" class="hidden">'
       + '</div></div>';
     html += countdownHtml(team, brigata, nextDraft);
+    html += montepremiHtml();
     html += '<div class="action-board"><div class="home-actions">'
       +'<div class="home-action" data-goto="carte"><div class="home-action-icon"><img src="nav-carte.png" alt=""></div><h3>Le tue Carte</h3><span>'+(team?remaining+'★ disponibili':'Scopri e colleziona')+'</span></div>'
       +'<div class="home-action" data-goto="classifica"><div class="home-action-icon"><img src="nav-classifica.png" alt=""></div><h3>Classifica</h3><span>'+(myRow?((confirmed.length?'Sei #'+myRow.pos+' · '+fmtNum(myRow.total)+' punti':(nextDraft&&nextDraft.data?'Si parte il '+nextDraft.data.slice(8,10)+'/'+nextDraft.data.slice(5,7):'Si parte presto'))):'Vedi come va la lega')+'</span></div>'
@@ -1746,6 +1753,16 @@
     if (ms <= 0) return "Ci siamo!";
     var m = Math.floor(ms/60000), d = Math.floor(m/1440), h = Math.floor((m%1440)/60), mi = m%60;
     return (d?d+"g ":"") + (d||h?h+"h ":"") + mi+"m";
+  }
+  function montepremiHtml(){
+    var costo = Number(regola("costo_stella_eur", 10)) || 10;
+    var costoSost = Number(regola("costo_sostituzione_eur", 10)) || 0;
+    var stelle = 0, sost = 0;
+    state.teams.forEach(function(t){ stelle += Number(t.stelle_acquistate||1); if (t.sostituzione_usata) sost++; });
+    var tot = stelle*costo + sost*costoSost;
+    return '<div class="card montepremi-card"><img src="ico-trofeo-glossy.png" alt="">'
+      + '<div class="mp-txt"><span class="mp-label">Montepremi</span><b class="mp-val">'+tot.toLocaleString('it-IT')+' €</b>'
+      + '<small>'+state.teams.length+' squadre · '+stelle+' stelle in gioco</small></div></div>';
   }
   function countdownHtml(team, brigata, nextDraft){
     if (window._fmcCountdownTimer){ clearInterval(window._fmcCountdownTimer); window._fmcCountdownTimer = null; }
@@ -1834,6 +1851,7 @@
     var started = state.episodes.some(function(e){ return e.confermata; });
     var prevPos = started ? standingsDelta() : {};
     var html = heroBanner('hero-classifica.png', 'Classifica', 'Tocca una squadra per i dettagli.');
+    html += montepremiHtml();
     if (!started){
       var iscritti = state.teams.slice().sort(function(a,b){ return String(a.created_at||"").localeCompare(String(b.created_at||"")); });
       html += '<div class="card iscritti-card"><h3 class="iscritti-title">La Brigata degli iscritti <span>'+iscritti.length+'</span></h3>'
