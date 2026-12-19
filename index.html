@@ -512,7 +512,16 @@
 .home-v3{max-width:760px;margin:0 auto;padding:0 0 14px;position:relative;}
 .home-v3 .kitchen-hero{position:relative;margin:0 0 10px;padding:0;aspect-ratio:790/385;border:2px solid #a67a2a;border-radius:20px;background-image:url(bg-legno-texture.jpg);background-size:230px;background-repeat:repeat;box-shadow:0 10px 22px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.08);overflow:hidden;}
 .home-v3 .kitchen-hero:after{content:"";position:absolute;inset:7px;border:1px solid rgba(239,205,122,.42);border-radius:14px;pointer-events:none;}
-.home-v3 .hero-sign-wrap{position:absolute;left:4%;top:10%;width:56%;}
+.home-v3 .hero-sign-wrap{position:absolute;left:3%;top:3%;width:55%;}
+.home-v3 .hero-sign-text h1{font-size:clamp(12px,3.7vw,21px) !important;}
+.home-v3 .hero-sign-text small{font-size:clamp(6.5px,1.7vw,10px) !important;}
+.home-v3 .kitchen-hero{aspect-ratio:790/440 !important;}
+.home-v3 .home-profile-strip.in-hero{position:absolute;left:5%;bottom:7%;right:40%;margin:0;padding:0;background:none;border:0;gap:10px;z-index:3;}
+.home-v3 .home-profile-strip.in-hero img{width:64px;height:64px;}
+.home-v3 .home-profile-strip.in-hero .home-profile-text small{color:#f3d98c;font-size:12px;}
+.home-v3 .home-profile-strip.in-hero .home-profile-text b{color:#fff3de;font-size:20px;text-shadow:0 2px 6px rgba(0,0,0,.7);}
+.home-v3 .home-profile-strip.in-hero .photo-cta{font-size:11px;text-shadow:0 1px 4px rgba(0,0,0,.8);}
+.home-v3 .home-profile-strip.in-hero .photo-help{display:none;}
 .home-v3 .hero-sign-wrap img{display:block;width:100%;height:auto;filter:drop-shadow(0 5px 10px rgba(0,0,0,.4));}
 .home-v3 .hero-sign-text{position:absolute;left:15%;right:12%;top:28%;bottom:25%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#2b1a0d;}
 .home-v3 .hero-sign-text h1{font-family:'Fraunces',serif;font-size:clamp(13px,4.2vw,22px);line-height:1.05;margin:0 0 3px;}
@@ -543,6 +552,17 @@
 .home-v3 .home-wood-head{position:relative;padding:8px 11px;font-family:'Fraunces',serif;font-size:17px;color:#efc45c;text-align:center;border-bottom:1px solid rgba(239,196,92,.28);}
 .home-v3 .home-wood > div[style]{position:relative;padding:10px 10px !important;}
 .home-v3 .home-team-strip{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:10px;}
+.home-v3 .home-lower{grid-template-columns:1fr !important;}
+.home-v3 .home-team-faces{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:2px 0 12px;}
+.home-v3 .home-face{text-align:center;}
+.home-v3 .home-face .fig-photo{max-width:84px;}
+.home-v3 .home-face .fig-photo > img.zoomabile{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:50%;border:3px solid #e8c26a;display:block;box-shadow:0 4px 10px rgba(0,0,0,.45);}
+.home-v3 .home-face img.fig-trend{position:absolute;bottom:-4px;right:-8px;width:34px;height:34px;}
+.home-v3 .home-face b{display:block;margin-top:6px;font-family:'Fraunces',serif;font-size:14px;color:#f5e6c4;}
+.home-v3 .home-face.is-out .fig-photo > img.zoomabile{filter:grayscale(1);opacity:.6;}
+.home-v3 .home-face.is-empty{cursor:pointer;opacity:.8;}
+.home-v3 .home-face-plus{display:flex;align-items:center;justify-content:center;aspect-ratio:1/1;border-radius:50%;border:3px dashed rgba(232,194,106,.6);font-size:30px;color:#e8c26a;}
+.home-v3 .home-brigata-cta{display:block;width:100%;margin:2px 0 12px;font-size:15px;padding:12px;}
 .home-v3 .home-chef-pill{display:flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;background:rgba(20,10,4,.55);border:1px solid rgba(232,194,106,.4);font-size:12.5px;color:#f5e6c4;}
 .home-v3 .countdown-card{display:flex;align-items:center;gap:12px;margin:0 0 12px;padding:11px 13px;border-radius:14px;background-image:url(bg-pergamena-texture.jpg);background-size:220px;border:2px solid #a27d3e;box-shadow:0 5px 10px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.7);color:#2b1a0d;}
 .home-v3 .cd-cal{flex:0 0 66px;text-align:center;border-radius:10px;overflow:hidden;background:#fffaf0;border:2px solid #7a3e12;box-shadow:0 3px 6px rgba(0,0,0,.25);}
@@ -1659,35 +1679,35 @@
       + '<div class="hero-sign-wrap"><img src="deco-insegna.png" alt="">'
       + '<div class="hero-sign-text"><h1>'+esc(state.meta.nome_lega||'Fanta MasterChef')+'</h1><small>Una Brigata di amici, un piatto alla volta.</small></div></div>'
       + '<img class="hero-mascotte" src="char-mascotte-base.png" alt="">'
-      + '</div>';
-    html += '<div class="home-profile-strip"><div class="avatar-edit-wrap" id="my-avatar-badge" title="Cambia la tua foto"><img src="'+(myAvatarUrl?esc(myAvatarUrl):'char-profilo.png')+'" alt=""><span class="avatar-edit-pin">✎</span></div>'
+      + '<div class="home-profile-strip in-hero"><div class="avatar-edit-wrap" id="my-avatar-badge" title="Cambia la tua foto"><img src="'+(myAvatarUrl?esc(myAvatarUrl):'char-profilo.png')+'" alt=""><span class="avatar-edit-pin">✎</span></div>'
       + '<div class="home-profile-text"><small>Ciao,</small><b>'+ (displayName||'Chef') +'</b>'
       + (myAvatarUrl ? '' : '<span class="photo-cta">📷 Tocca la foto per metterne una tua</span>')
-      + '<details class="photo-help"><summary>Come cambio la foto?</summary><p>Tocca la tua foto e scegli <b>Fototeca</b>. Se l\'immagine ti è arrivata su <b>WhatsApp</b>: aprila, tocca <b>Condividi</b> (in basso a sinistra) e poi <b>"Salva immagine"</b>; così finisce nella Fototeca. Dal computer puoi scegliere un file da qualsiasi cartella.</p></details>'
+      + (myAvatarUrl ? '' : '<details class="photo-help"><summary>Come cambio la foto?</summary><p>Tocca la tua foto e scegli <b>Fototeca</b>. Se l\'immagine ti è arrivata su <b>WhatsApp</b>: aprila, tocca <b>Condividi</b> (in basso a sinistra) e poi <b>"Salva immagine"</b>; così finisce nella Fototeca. Dal computer puoi scegliere un file da qualsiasi cartella.</p></details>')
       + '</div>'
       + '<input type="file" accept="image/*" id="avatar-file-input" class="hidden">'
-      + '</div>';
+      + '</div></div>';
     html += countdownHtml(team, brigata, nextDraft);
     html += '<div class="action-board"><div class="home-actions">'
       +'<div class="home-action" data-goto="carte"><div class="home-action-icon"><img src="nav-carte.png" alt=""></div><h3>Le tue Carte</h3><span>'+(team?remaining+'★ disponibili':'Scopri e colleziona')+'</span></div>'
-      +'<div class="home-action" data-goto="classifica"><div class="home-action-icon"><img src="nav-classifica.png" alt=""></div><h3>Classifica</h3><span>'+(myRow?('Sei #'+myRow.pos+' · '+fmtNum(myRow.total)+' punti'):'Vedi come va la lega')+'</span></div>'
+      +'<div class="home-action" data-goto="classifica"><div class="home-action-icon"><img src="nav-classifica.png" alt=""></div><h3>Classifica</h3><span>'+(myRow?((confirmed.length?'Sei #'+myRow.pos+' · '+fmtNum(myRow.total)+' punti':(nextDraft&&nextDraft.data?'Si parte il '+nextDraft.data.slice(8,10)+'/'+nextDraft.data.slice(5,7):'Si parte presto'))):'Vedi come va la lega')+'</span></div>'
       +'<div class="home-action" data-goto="squadra"><div class="home-action-icon"><img src="ico-brigata.png" alt=""></div><h3>La Brigata</h3><span>'+(brigata.length?brigata.length+'/3 Chef scelti':'Costruisci la squadra')+'</span></div>'
       +'<div class="home-action" data-goto="chat"><div class="home-action-icon"><img src="ico-chat-glossy.png" alt=""></div><h3>Chat</h3><span>Parla con la Brigata</span></div>'
       +'</div></div>';
     html += scadenzeHtml(computeScadenze());
-    html += '<div class="home-lower"><div class="home-paper"><div class="home-paper-head">Prossima sfida</div><div class="home-paper-body">';
-    if(nextDraft){
-      var d=new Date(nextDraft.data+'T00:00:00'); var day=!isNaN(d)?d.getDate():''; var month=!isNaN(d)?d.toLocaleDateString('it-IT',{month:'long'}):'';
-      html+='<div class="home-next-row"><div class="home-calendar"><small>Puntata '+esc(nextDraft.numero)+'</small><b>'+esc(day)+'</b><span>'+esc(month)+'</span></div><div class="home-next-copy"><h3>MasterChef Italia</h3><p>📺 '+esc(nextDraft.ora?String(nextDraft.ora).slice(0,5):'Orario da definire')+'</p><p>Preparati alla prossima sfida!</p></div></div>';
-    } else if(confirmed.length){
-      html+='<div style="font-family:Fraunces,serif;font-size:16px;margin-bottom:5px;">Ultima puntata: '+esc(confirmed[confirmed.length-1].numero)+'</div><div style="font-size:12px;color:#5b4427;">La prossima sfida non è ancora programmata.</div>';
-    } else {
-      html+='<div style="font-family:Fraunces,serif;font-size:16px;margin-bottom:5px;">La stagione sta per iniziare!</div><div style="font-size:12px;color:#5b4427;">La prima puntata comparirà qui appena sarà inserita dall’Admin.</div>';
-    }
-    html+='</div></div><div class="home-wood"><div class="home-wood-head">'+(team?'La tua Brigata':'La tua squadra')+'</div><div style="padding:11px 12px;">';
-    if(brigata.length){ html+='<div class="home-team-strip">'; brigata.slice(0,3).forEach(function(tc){ html+='<div class="home-chef-pill"><span>👨‍🍳</span><b>'+esc(concorrenteName(tc.concorrente_id))+'</b></div>'; }); html+='</div>'; }
-    else html+='<div style="font-size:12px;color:var(--ink-dim);margin-bottom:9px;">Non hai ancora impostato la tua Brigata.</div>';
-    html+='<div class="home-stat-grid"><div class="home-stat"><div class="home-stat-ico"><img src="ico-trofeo-glossy.png" alt=""></div><div><b>'+(myRow?'#'+myRow.pos:'—')+'</b><span>posizione</span></div></div><div class="home-stat"><div class="home-stat-ico"><img src="ico-stelle.png" alt=""></div><div><b>'+remaining+'</b><span>stelle disponibili</span></div></div><div class="home-stat"><div class="home-stat-ico"><img src="ico-calendario.png" alt=""></div><div><b>'+confirmed.length+'</b><span>puntate giocate</span></div></div><div class="home-stat"><div class="home-stat-ico"><img src="nav-carte.png" alt=""></div><div><b>'+myCards+'</b><span>carte acquistate</span></div></div></div></div></div></div>';
+    html += '<div class="home-lower">';
+    html+='<div class="home-wood"><div class="home-wood-head">'+(team?'La tua Brigata':'La tua squadra')+'</div><div style="padding:11px 12px;">';
+    if(brigata.length){
+      html+='<div class="home-team-faces">';
+      brigata.slice(0,3).forEach(function(tc){
+        var cc = byId(state.concorrenti, tc.concorrente_id);
+        html+='<div class="home-face'+(cc&&cc.eliminato?' is-out':'')+'"><span class="fig-photo"><img class="zoomabile" src="'+esc(concorrenteAvatarImg(tc.concorrente_id))+'" alt="" data-zoom-title="'+esc(concorrenteName(tc.concorrente_id))+'">'+trendBadgeHtml(tc.concorrente_id,'fig-trend')+'</span><b>'+esc(concorrenteName(tc.concorrente_id))+'</b></div>';
+      });
+      for (var hf=brigata.length; hf<3; hf++) html+='<div class="home-face is-empty" data-goto="squadra"><span class="fig-photo"><span class="home-face-plus">+</span></span><b>Da scegliere</b></div>';
+      html+='</div>';
+    } else if (state.concorrenti.length && team && !brigataLocked(team)) {
+      html+='<button class="btn primary home-brigata-cta" data-goto="squadra">👨‍🍳 Scegli i tuoi 3 Chef</button>';
+    } else html+='<div style="font-size:12px;color:var(--ink-dim);margin-bottom:9px;">Non hai ancora impostato la tua Brigata.</div>';
+    html+='<div class="home-stat-grid"><div class="home-stat"><div class="home-stat-ico"><img src="ico-trofeo-glossy.png" alt=""></div><div><b>'+(myRow&&confirmed.length?'#'+myRow.pos:'—')+'</b><span>posizione</span></div></div><div class="home-stat"><div class="home-stat-ico"><img src="ico-stelle.png" alt=""></div><div><b>'+remaining+'</b><span>stelle disponibili</span></div></div><div class="home-stat"><div class="home-stat-ico"><img src="ico-calendario.png" alt=""></div><div><b>'+confirmed.length+'</b><span>puntate giocate</span></div></div><div class="home-stat"><div class="home-stat-ico"><img src="nav-carte.png" alt=""></div><div><b>'+myCards+'</b><span>carte acquistate</span></div></div></div></div></div></div>';
     html+='<div class="home-pot-deco"><img src="deco-vaso.png" alt=""></div>';
     html+='<div class="home-quote">“La cucina è più bella quando la si condivide.” ♥</div></div>';
     document.getElementById('panel-home').innerHTML=html; bindHomeEvents();
