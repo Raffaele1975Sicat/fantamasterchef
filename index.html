@@ -277,7 +277,9 @@
   .figurina.is-out .fig-tag{position:absolute; top:5px; left:50%; transform:translateX(-50%); font-size:8.5px; font-weight:800; letter-spacing:.04em; text-transform:uppercase; background:#9b2c1f; color:#fff; padding:1px 6px; border-radius:999px;}
   .figurina.is-empty{opacity:.7; border-style:dashed;}
   .figurina img.trend-badge, img.trend-badge{border:0; background:none; border-radius:0; object-fit:contain; filter:drop-shadow(0 2px 3px rgba(0,0,0,.45));}
-  .figurina img.fig-trend{position:absolute; top:2px; right:2px; width:34px; height:34px; max-width:none; margin:0; opacity:1;}
+  .fig-photo{position:relative; display:block; width:100%; max-width:74px; margin:0 auto 5px;}
+  .fig-photo > img.zoomabile{margin:0;}
+  .figurina img.fig-trend{position:absolute; bottom:-4px; right:-9px; width:32px; height:32px; max-width:none; margin:0; opacity:1;}
   .figurina.is-out img.fig-trend{filter:drop-shadow(0 2px 3px rgba(0,0,0,.45)); opacity:1;}
   img.row-trend{width:30px; height:30px; flex:0 0 30px; margin-right:6px;}
   .trend-legend{display:flex; flex-wrap:wrap; gap:6px 14px; padding:10px 12px; font-size:12.5px;}
@@ -1941,8 +1943,8 @@
       var out = !!(cc && cc.eliminato);
       html += '<div class="figurina'+(out?' is-out':'')+'">'
         + (out?'<span class="fig-tag">Eliminato</span>':'')
-        + '<img class="zoomabile" src="'+concorrenteAvatarImg(tc.concorrente_id)+'" alt="" data-zoom-title="'+esc(concorrenteName(tc.concorrente_id))+'">'
-        + trendBadgeHtml(tc.concorrente_id, 'fig-trend')
+        + '<span class="fig-photo"><img class="zoomabile" src="'+concorrenteAvatarImg(tc.concorrente_id)+'" alt="" data-zoom-title="'+esc(concorrenteName(tc.concorrente_id))+'">'
+        + trendBadgeHtml(tc.concorrente_id, 'fig-trend') + '</span>'
         + '<b>'+esc(concorrenteName(tc.concorrente_id))+'</b>'
         + '<span class="fig-pts">'+fmtNum(concorrenteCumulativo(tc.concorrente_id))+' pt</span></div>';
     });
