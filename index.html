@@ -568,6 +568,8 @@
 .montepremi-card .mp-label{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#e8c26a;}
 .montepremi-card .mp-val{font-family:'Fraunces',serif;font-size:32px;color:#ffe9a8;text-shadow:0 2px 8px rgba(255,200,80,.35);margin:2px 0;}
 .montepremi-card small{font-size:12px;color:#cdb48a;}
+.montepremi-card .mp-split{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:7px;font-size:13px;color:#f3e2bd;}
+.montepremi-card .mp-split b{color:#ffe9a8;}
 .chef-picker{display:grid;grid-template-columns:repeat(4,1fr);gap:10px 6px;margin-top:6px;}
 .picker-head{margin-top:12px;font-size:13.5px;color:var(--ink-dim);}
 .picker-head b{color:var(--gold);font-size:15px;}
@@ -1781,7 +1783,9 @@
     var tot = stelle*costo + sost*costoSost;
     return '<div class="card montepremi-card"><img src="ico-trofeo-glossy.png" alt="">'
       + '<div class="mp-txt"><span class="mp-label">Montepremi</span><b class="mp-val">'+tot.toLocaleString('it-IT')+' €</b>'
-      + '<small>'+state.teams.length+' squadre · '+stelle+' stelle in gioco</small></div></div>';
+      + '<small>'+state.teams.length+' squadre · '+stelle+' stelle in gioco</small>'
+      + '<div class="mp-split"><span>🏆 Premio Artusi <b>'+Math.round(tot*0.8).toLocaleString('it-IT')+' €</b></span><span>🫒 Aperitivo <b>'+(tot-Math.round(tot*0.8)).toLocaleString('it-IT')+' €</b></span></div>'
+      + '</div></div>';
   }
   function countdownHtml(team, brigata, nextDraft){
     if (window._fmcCountdownTimer){ clearInterval(window._fmcCountdownTimer); window._fmcCountdownTimer = null; }
