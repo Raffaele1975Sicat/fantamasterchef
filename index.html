@@ -276,6 +276,13 @@
   .figurina.is-out img{filter:grayscale(1); opacity:.55;}
   .figurina.is-out .fig-tag{position:absolute; top:5px; left:50%; transform:translateX(-50%); font-size:8.5px; font-weight:800; letter-spacing:.04em; text-transform:uppercase; background:#9b2c1f; color:#fff; padding:1px 6px; border-radius:999px;}
   .figurina.is-empty{opacity:.7; border-style:dashed;}
+  .figurina img.trend-badge, img.trend-badge{border:0; background:none; border-radius:0; object-fit:contain; filter:drop-shadow(0 2px 3px rgba(0,0,0,.45));}
+  .figurina img.fig-trend{position:absolute; top:2px; right:2px; width:34px; height:34px; max-width:none; margin:0; opacity:1;}
+  .figurina.is-out img.fig-trend{filter:drop-shadow(0 2px 3px rgba(0,0,0,.45)); opacity:1;}
+  img.row-trend{width:30px; height:30px; flex:0 0 30px; margin-right:6px;}
+  .trend-legend{display:flex; flex-wrap:wrap; gap:6px 14px; padding:10px 12px; font-size:12.5px;}
+  .trend-legend span{display:inline-flex; align-items:center; gap:5px;}
+  .trend-legend img{width:24px; height:24px; object-fit:contain;}
   .figurina.is-empty .fig-plus{width:100%; max-width:74px; aspect-ratio:1/1; border-radius:50%; margin:0 auto 5px; display:flex; align-items:center; justify-content:center; font-size:30px; color:#a27d3e; border:2px dashed #a27d3e;}
   .figurina.is-ombra{background:linear-gradient(170deg,#2b1d14,#120b06); border-color:var(--gold); color:#f3d98c;}
   .figurina.is-ombra b{color:#f3d98c;}
@@ -384,6 +391,7 @@
 
   .chip-row{display:flex; align-items:center; gap:12px; padding:12px 14px; border-bottom:1px solid var(--line); cursor:pointer; -webkit-tap-highlight-color:transparent;}
   .chip-row-avatar{width:34px; height:34px; object-fit:contain; flex:0 0 auto;}
+  .chip-row-avatar[src*="concorrenti/"]{width:40px; height:40px; object-fit:cover; border-radius:50%; border:2px solid rgba(232,194,106,.7);}
   .chip-row:last-child{border-bottom:none;}
   .chip-row-name{flex:1; min-width:0;}
   .chip-row-points{font-weight:700; font-variant-numeric:tabular-nums; flex:0 0 auto;}
@@ -1260,6 +1268,39 @@
     state.episodes.filter(function(e){return e.confermata;}).forEach(function(ep){ var bp = basePoints(ep.id, concorrenteId); total += bp.bonus+bp.penalty; });
     return total;
   }
+  /* Andamento settimanale di un concorrente: confronta l'ultima puntata confermata con la precedente. */
+  var TREND_INFO = {
+    su:{img:'trend-su.png', label:'In crescita'},
+    giu:{img:'trend-giu.png', label:'In calo'},
+    stabile:{img:'trend-stabile.png', label:'Stabile'},
+    fiamme:{img:'trend-fiamme.png', label:'In fiamme: il migliore della puntata'},
+    eliminato:{img:'trend-eliminato.png', label:'Eliminato'}
+  };
+  function concorrenteTrend(id){
+    var c = byId(state.concorrenti, id);
+    if (!c) return null;
+    if (c.eliminato) return 'eliminato';
+    var conf = state.episodes.filter(function(e){ return e.confermata; }).slice().sort(function(a,b){ return a.numero-b.numero; });
+    if (!conf.length) return null;
+    function pts(ep, cid){ var bp = basePoints(ep.id, cid); return bp.bonus + bp.penalty; }
+    var last = conf[conf.length-1];
+    var pLast = pts(last, id);
+    var pPrev = conf.length > 1 ? pts(conf[conf.length-2], id) : 0;
+    var best = null;
+    state.concorrenti.forEach(function(o){
+      if (o.eliminato && o.eliminato_puntata_numero && o.eliminato_puntata_numero < last.numero) return;
+      var v = pts(last, o.id); if (best === null || v > best) best = v;
+    });
+    if (pLast > 0 && pLast === best) return 'fiamme';
+    if (pLast > pPrev) return 'su';
+    if (pLast < pPrev) return 'giu';
+    return 'stabile';
+  }
+  function trendBadgeHtml(id, cls){
+    var t = concorrenteTrend(id); if (!t) return '';
+    var info = TREND_INFO[t];
+    return '<img class="trend-badge '+(cls||'')+'" src="'+info.img+'" alt="'+info.label+'" title="'+info.label+'">';
+  }
   function displayName(team){
     if (team.nome_squadra) return team.nome_squadra;
     return (team.profiles && team.profiles.display_name) || "Squadra";
@@ -1900,7 +1941,8 @@
       var out = !!(cc && cc.eliminato);
       html += '<div class="figurina'+(out?' is-out':'')+'">'
         + (out?'<span class="fig-tag">Eliminato</span>':'')
-        + '<img src="'+concorrenteAvatarImg(tc.concorrente_id)+'" alt="">'
+        + '<img class="zoomabile" src="'+concorrenteAvatarImg(tc.concorrente_id)+'" alt="" data-zoom-title="'+esc(concorrenteName(tc.concorrente_id))+'">'
+        + trendBadgeHtml(tc.concorrente_id, 'fig-trend')
         + '<b>'+esc(concorrenteName(tc.concorrente_id))+'</b>'
         + '<span class="fig-pts">'+fmtNum(concorrenteCumulativo(tc.concorrente_id))+' pt</span></div>';
     });
@@ -2050,12 +2092,18 @@
     var rows = state.concorrenti.slice().sort(function(a,b){
       return concorrenteCumulativo(b.id)-concorrenteCumulativo(a.id) || String(a.nome).localeCompare(String(b.nome));
     });
+    if (state.episodes.some(function(e){ return e.confermata; })){
+      html += '<div class="card trend-legend">'
+        + ['fiamme','su','stabile','giu','eliminato'].map(function(k){ return '<span><img src="'+TREND_INFO[k].img+'" alt="">'+TREND_INFO[k].label.split(':')[0]+'</span>'; }).join('')
+        + '</div>';
+    }
     html += '<div class="card" style="padding:4px 0;">';
     rows.forEach(function(c){
       var open = state._expandedConc===c.id;
       html += '<div class="chip-row" data-conc-row="'+c.id+'">'
         + '<img class="chip-row-avatar zoomabile" src="'+concorrenteAvatarImg(c.id)+'" alt="" data-zoom-title="'+esc(c.nome)+'"'+(c.eliminato?' style="opacity:.4;filter:grayscale(1);"':'')+'>'
         + '<div class="chip-row-name">'+esc(c.nome)+(c.eliminato?' <span class="badge warn">Eliminato</span>':' <span class="badge ok">In gara</span>')+'</div>'
+        + trendBadgeHtml(c.id, 'row-trend')
         + '<div class="chip-row-points">'+fmtNum(concorrenteCumulativo(c.id))+'</div>'
         + '<div class="chip-row-chevron">'+(open?'⌃':'›')+'</div>'
         + '</div>';
