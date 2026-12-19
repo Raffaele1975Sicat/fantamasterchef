@@ -1379,6 +1379,26 @@
   function draftEpisodes(){
     return state.episodes.filter(function(e){ return !e.confermata; }).slice().sort(function(a,b){ return a.numero-b.numero; });
   }
+  function epStartDate(ep){
+    if (!ep || !ep.data) return null;
+    return new Date(ep.data + "T" + String(ep.ora||"00:00").slice(0,5) + ":00");
+  }
+  // Carte "prima": solo puntate non ancora iniziate.
+  function playableEpisodes(){
+    var now = new Date();
+    return draftEpisodes().filter(function(e){ var d = epStartDate(e); return !d || now < d; });
+  }
+  // Variazione Artusi: dall'inizio di una puntata fino all'inizio della successiva.
+  function artusiEpisode(){
+    var now = new Date();
+    var eps = state.episodes.slice().sort(function(a,b){ return a.numero-b.numero; });
+    for (var i=0;i<eps.length;i++){
+      var st = epStartDate(eps[i]); if (!st || now < st) continue;
+      var nx = eps[i+1] ? epStartDate(eps[i+1]) : null;
+      if (!nx || now < nx) return eps[i];
+    }
+    return null;
+  }
   function ownActionableChefs(){
     if (!state.myTeam) return [];
     return teamChefsFor(state.myTeam.id, true).filter(function(tc){
@@ -1399,12 +1419,10 @@
     if (!state.myTeam) return [];
     var team = state.myTeam;
     var chefs = teamChefsFor(team.id, true);
-    var confirmed = state.episodes.filter(function(e){ return e.confermata; });
+    var ep0 = artusiEpisode();
     var out = [];
-    confirmed.forEach(function(ep){
+    (ep0 ? [ep0] : []).forEach(function(ep){
       chefs.forEach(function(tc){
-        var ev = eventFor(ep.id, tc.concorrente_id);
-        if (!ev || !ev.penalita) return;
         var already = findAct(ep.id, function(a){
           return (a.card_key==="salvataggio"||a.card_key==="variazione_artusi") && a.team_id===team.id && a.target_concorrente_id===tc.concorrente_id;
         });
@@ -1418,7 +1436,7 @@
     var reasons = [];
     var draft = draftEpisodes();
     if (key==="fornelli_spenti" || key==="secondo_intuito" || key==="salvataggio"){
-      if (!draft.length) reasons.push("Nessuna puntata in bozza al momento.");
+      if (!playableEpisodes().length) reasons.push("Si gioca prima dell'inizio della puntata: per ora nessuna puntata aperta.");
     }
     if (key==="fornelli_spenti"){
       if (!(state.meta && state.meta.brigate_visibili)) reasons.push("Le Brigate avversarie non sono ancora visibili.");
@@ -1430,7 +1448,8 @@
     } else if (key==="salvataggio"){
       if (!ownActionableChefs().length) reasons.push("La tua Brigata non è ancora stata impostata dall'admin.");
     } else if (key==="variazione_artusi"){
-      if (!artusiTargets().length) reasons.push("Nessun tuo Chef ha una penalità in attesa di correzione.");
+      if (!artusiEpisode()) reasons.push("Si gioca dall'inizio della puntata (anche in diretta) fino all'inizio della successiva.");
+      else if (!artusiTargets().length) reasons.push("Nessun tuo Chef disponibile per questa puntata.");
     }
     return {open: reasons.length===0, reasons: reasons};
   }
@@ -1448,7 +1467,7 @@
   }
   function activationFormHtml(c){
     var key = c.key;
-    var draft = draftEpisodes();
+    var draft = playableEpisodes();
     var epOpts = draft.map(function(e){ return '<option value="'+e.id+'">Puntata '+e.numero+'</option>'; }).join("");
     if (key==="fornelli_spenti"){
       var opp = opponentActionableChefs();
