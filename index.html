@@ -570,6 +570,7 @@
 .montepremi-card small{font-size:12px;color:#cdb48a;}
 .montepremi-card .mp-split{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:7px;font-size:13px;color:#f3e2bd;}
 .montepremi-card .mp-split b{color:#ffe9a8;}
+.act-warn{background:#5a0f0f;border:2px solid #ff5a4f;color:#fff;font-weight:800;text-transform:uppercase;font-size:13px;line-height:1.3;padding:9px 10px;border-radius:10px;letter-spacing:.02em;}
 .chef-picker{display:grid;grid-template-columns:repeat(4,1fr);gap:10px 6px;margin-top:6px;}
 .picker-head{margin-top:12px;font-size:13.5px;color:var(--ink-dim);}
 .picker-head b{color:var(--gold);font-size:15px;}
@@ -1205,7 +1206,7 @@
     if (spento && penalty !== 0) penalty *= 2;
     var total = bonus + penalty;
     var raddoppia = findAct(episodeId, function(a){ return a.card_key==="secondo_intuito" && a.team_id===team.id && a.scelta==="x2" && a.target_concorrente_id===concorrenteId; });
-    if (raddoppia) total *= 2;
+    if (raddoppia && total > 0) total *= 2; // il raddoppio non si applica ai punteggi negativi
     var dimezza = findAct(episodeId, function(a){ return a.card_key==="secondo_intuito" && a.target_team_id===team.id && a.scelta==="dimezza" && a.target_concorrente_id===concorrenteId; });
     if (dimezza) total /= 2;
     return total;
@@ -1455,6 +1456,25 @@
     }
     return {open: reasons.length===0, reasons: reasons};
   }
+  // Stesse regole del database: niente doppioni e niente raddoppio su uno Chef "spento".
+  function cardConflict(p){
+    var acts = state.activations.filter(function(a){ return a.episode_id === p.episode_id; });
+    function teamName(id){ var t = byId(state.teams, id); return t ? displayName(t) : "un altro giocatore"; }
+    var hit = null;
+    if (p.card_key === "fornelli_spenti" || (p.card_key === "secondo_intuito" && p.scelta === "dimezza")){
+      hit = acts.filter(function(a){ return a.card_key===p.card_key && (a.scelta||null)===(p.scelta||null) && a.target_concorrente_id===p.target_concorrente_id && a.target_team_id===p.target_team_id; })[0];
+      if (hit) return "GIOCATA GIÀ FATTA DA " + teamName(hit.team_id).toUpperCase() + ": SU QUESTO CHEF C'È GIÀ LA STESSA CARTA. NON SERVE RIGIOCARLA.";
+    }
+    if (p.card_key === "salvataggio" || p.card_key === "variazione_artusi"){
+      hit = acts.filter(function(a){ return (a.card_key==="salvataggio"||a.card_key==="variazione_artusi") && a.team_id===p.team_id && a.target_concorrente_id===p.target_concorrente_id; })[0];
+      if (hit) return "QUESTO CHEF È GIÀ PROTETTO DA UNA TUA CARTA IN QUESTA PUNTATA.";
+    }
+    if (p.card_key === "secondo_intuito" && p.scelta === "x2"){
+      hit = acts.filter(function(a){ return a.card_key==="fornelli_spenti" && a.target_team_id===p.team_id && a.target_concorrente_id===p.target_concorrente_id; })[0];
+      if (hit) return "ATTENZIONE: " + teamName(hit.team_id).toUpperCase() + " HA GIÀ GIOCATO FORNELLI SPENTI SU QUESTO CHEF. IL RADDOPPIO NON AVREBBE EFFETTO.";
+    }
+    return null;
+  }
   function activationSummary(a){
     var ep = byId(state.episodes, a.episode_id);
     var parts = [];
@@ -1480,6 +1500,7 @@
       return '<div style="display:flex;flex-direction:column;gap:6px;min-width:230px;">'
         + '<select id="act-ep">'+epOpts+'</select>'
         + '<select id="act-target">'+oppOpts+'</select>'
+        + '<div id="act-warn" class="act-warn" style="display:none;"></div>'
         + '<div><button class="btn sm primary" id="act-confirm">Conferma</button> <button class="btn sm ghost" id="act-cancel">Annulla</button></div>'
         + '</div>';
     }
@@ -1497,6 +1518,7 @@
         + '<select id="act-own" '+(own.length?"":"disabled")+'>'+(own.length?ownOpts:'<option value="">Nessuno disponibile</option>')+'</select>'
         + '<label style="font-size:12.5px;"><input type="radio" name="act-mode" value="dimezza"'+(opp2.length?"":" disabled")+'> Dimezza uno Chef avversario</label>'
         + '<select id="act-opp" disabled>'+(opp2.length?oppOpts2:'<option value="">Nessuno disponibile</option>')+'</select>'
+        + '<div id="act-warn" class="act-warn" style="display:none;"></div>'
         + '<div><button class="btn sm primary" id="act-confirm">Conferma</button> <button class="btn sm ghost" id="act-cancel">Annulla</button></div>'
         + '</div>';
     }
@@ -1506,6 +1528,7 @@
       return '<div style="display:flex;flex-direction:column;gap:6px;min-width:230px;">'
         + '<select id="act-ep">'+epOpts+'</select>'
         + '<select id="act-own">'+ownOpts2+'</select>'
+        + '<div id="act-warn" class="act-warn" style="display:none;"></div>'
         + '<div><button class="btn sm primary" id="act-confirm">Conferma</button> <button class="btn sm ghost" id="act-cancel">Annulla</button></div>'
         + '</div>';
     }
@@ -1516,6 +1539,7 @@
       }).join("");
       return '<div style="display:flex;flex-direction:column;gap:6px;min-width:230px;">'
         + '<select id="act-target">'+opts+'</select>'
+        + '<div id="act-warn" class="act-warn" style="display:none;"></div>'
         + '<div><button class="btn sm primary" id="act-confirm">Conferma</button> <button class="btn sm ghost" id="act-cancel">Annulla</button></div>'
         + '</div>';
     }
@@ -2571,6 +2595,13 @@
         }
 
         if (!payload) return;
+        var conflitto = cardConflict(payload);
+        if (conflitto){
+          var w = document.getElementById("act-warn");
+          if (w){ w.textContent = conflitto; w.style.display = "block"; }
+          toast(conflitto);
+          return;
+        }
         if (!confirm('Confermi l\'utilizzo di "'+(def?def.label:key)+'"? L\'utilizzo è definitivo e irrevocabile.')) return;
         sb.from("card_activations").insert(payload).then(function(res){
           if (res.error){ toast("Utilizzo non riuscito: " + res.error.message); return; }
