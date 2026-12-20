@@ -570,7 +570,10 @@
 .montepremi-card small{font-size:12px;color:#cdb48a;}
 .montepremi-card .mp-split{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:7px;font-size:13px;color:#f3e2bd;}
 .montepremi-card .mp-split b{color:#ffe9a8;}
-.act-warn{background:#5a0f0f;border:2px solid #ff5a4f;color:#fff;font-weight:800;text-transform:uppercase;font-size:13px;line-height:1.3;padding:9px 10px;border-radius:10px;letter-spacing:.02em;}
+.act-warn{background:linear-gradient(180deg,#7a1212,#4a0909);border:3px solid #ff5a4f;color:#fff;padding:12px 12px 11px;border-radius:12px;box-shadow:0 6px 18px rgba(255,60,40,.35);animation:actwarn .35s ease;}
+.act-warn-t{font-weight:900;font-size:17px;letter-spacing:.04em;text-transform:uppercase;color:#ffd7d2;margin-bottom:5px;}
+.act-warn-m{font-size:13.5px;line-height:1.4;}
+@keyframes actwarn{0%{transform:scale(.92);opacity:0}60%{transform:scale(1.03)}100%{transform:scale(1);opacity:1}}
 .chef-picker{display:grid;grid-template-columns:repeat(4,1fr);gap:10px 6px;margin-top:6px;}
 .picker-head{margin-top:12px;font-size:13.5px;color:var(--ink-dim);}
 .picker-head b{color:var(--gold);font-size:15px;}
@@ -1208,7 +1211,7 @@
     var raddoppia = findAct(episodeId, function(a){ return a.card_key==="secondo_intuito" && a.team_id===team.id && a.scelta==="x2" && a.target_concorrente_id===concorrenteId; });
     if (raddoppia && total > 0) total *= 2; // il raddoppio non si applica ai punteggi negativi
     var dimezza = findAct(episodeId, function(a){ return a.card_key==="secondo_intuito" && a.target_team_id===team.id && a.scelta==="dimezza" && a.target_concorrente_id===concorrenteId; });
-    if (dimezza) total /= 2;
+    if (dimezza && total > 0) total /= 2; // il dimezzamento non "aiuta" chi è in negativo
     return total;
   }
   function teamChefsFor(teamId, includeOmbra){
@@ -1463,17 +1466,25 @@
     var hit = null;
     if (p.card_key === "fornelli_spenti" || (p.card_key === "secondo_intuito" && p.scelta === "dimezza")){
       hit = acts.filter(function(a){ return a.card_key===p.card_key && (a.scelta||null)===(p.scelta||null) && a.target_concorrente_id===p.target_concorrente_id && a.target_team_id===p.target_team_id; })[0];
-      if (hit) return "GIOCATA GIÀ FATTA DA " + teamName(hit.team_id).toUpperCase() + ": SU QUESTO CHEF C'È GIÀ LA STESSA CARTA. NON SERVE RIGIOCARLA.";
+      if (hit) return {t:"GIOCATA GIÀ FATTA!", m: teamName(hit.team_id) + " ha già giocato questa stessa carta su questo Chef in questa puntata. Gli effetti non si sommano: giocarla di nuovo ti costerebbe una stella senza cambiare niente. La tua carta resta in mano, intatta."};
     }
     if (p.card_key === "salvataggio" || p.card_key === "variazione_artusi"){
       hit = acts.filter(function(a){ return (a.card_key==="salvataggio"||a.card_key==="variazione_artusi") && a.team_id===p.team_id && a.target_concorrente_id===p.target_concorrente_id; })[0];
-      if (hit) return "QUESTO CHEF È GIÀ PROTETTO DA UNA TUA CARTA IN QUESTA PUNTATA.";
+      if (hit) return {t:"CHEF GIÀ PROTETTO!", m:"Su questo Chef hai già giocato una carta che annulla la penalità in questa puntata. Una seconda non servirebbe: la carta resta in mano per un'altra occasione."};
     }
     if (p.card_key === "secondo_intuito" && p.scelta === "x2"){
       hit = acts.filter(function(a){ return a.card_key==="fornelli_spenti" && a.target_team_id===p.team_id && a.target_concorrente_id===p.target_concorrente_id; })[0];
-      if (hit) return "ATTENZIONE: " + teamName(hit.team_id).toUpperCase() + " HA GIÀ GIOCATO FORNELLI SPENTI SU QUESTO CHEF. IL RADDOPPIO NON AVREBBE EFFETTO.";
+      if (hit) return {t:"RADDOPPIO INUTILE!", m: teamName(hit.team_id) + " ha già giocato Fornelli Spenti su questo Chef: i suoi bonus in questa puntata valgono zero, e il raddoppio non si applica ai punteggi negativi. Raddoppiare non ti darebbe niente: tieni la carta per un altro Chef."};
     }
     return null;
+  }
+  function showActWarn(title, msg){
+    var w = document.getElementById("act-warn");
+    if (!w){ toast(title + " " + msg); return; }
+    w.innerHTML = '<div class="act-warn-t">⛔ ' + esc(title) + '</div><div class="act-warn-m">' + esc(msg) + '</div>';
+    w.style.display = "block";
+    try { w.scrollIntoView({behavior:"smooth", block:"center"}); } catch(_){}
+    if (navigator.vibrate) try { navigator.vibrate(120); } catch(_){}
   }
   function activationSummary(a){
     var ep = byId(state.episodes, a.episode_id);
@@ -2596,15 +2607,10 @@
 
         if (!payload) return;
         var conflitto = cardConflict(payload);
-        if (conflitto){
-          var w = document.getElementById("act-warn");
-          if (w){ w.textContent = conflitto; w.style.display = "block"; }
-          toast(conflitto);
-          return;
-        }
+        if (conflitto){ showActWarn(conflitto.t, conflitto.m); return; }
         if (!confirm('Confermi l\'utilizzo di "'+(def?def.label:key)+'"? L\'utilizzo è definitivo e irrevocabile.')) return;
         sb.from("card_activations").insert(payload).then(function(res){
-          if (res.error){ toast("Utilizzo non riuscito: " + res.error.message); return; }
+          if (res.error){ showActWarn("CARTA NON GIOCABILE", res.error.message); return; }
           state._activatingCard = null;
           afterWrite("Carta utilizzata.")(res);
         });
