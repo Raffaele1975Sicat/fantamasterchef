@@ -574,6 +574,11 @@
 .act-warn-t{font-weight:900;font-size:17px;letter-spacing:.04em;text-transform:uppercase;color:#ffd7d2;margin-bottom:5px;}
 .act-warn-m{font-size:13.5px;line-height:1.4;}
 @keyframes actwarn{0%{transform:scale(.92);opacity:0}60%{transform:scale(1.03)}100%{transform:scale(1);opacity:1}}
+.iscritto.has-brig{grid-column:1/-1;align-items:flex-start;}
+.iscritto-brig{display:flex;gap:10px;margin-top:6px;flex-wrap:wrap;}
+.ib-chef{display:flex;flex-direction:column;align-items:center;width:58px;}
+.ib-chef img{width:46px;height:46px;border-radius:50%;object-fit:cover;border:2px solid #e8c26a;}
+.ib-chef small{font-size:11px;margin-top:2px;text-align:center;line-height:1.1;}
 .chef-picker{display:grid;grid-template-columns:repeat(4,1fr);gap:10px 6px;margin-top:6px;}
 .picker-head{margin-top:12px;font-size:13.5px;color:var(--ink-dim);}
 .picker-head b{color:var(--gold);font-size:15px;}
@@ -1912,14 +1917,20 @@
     html += montepremiHtml();
     if (!started){
       var iscritti = state.teams.slice().sort(function(a,b){ return String(a.created_at||"").localeCompare(String(b.created_at||"")); });
-      html += '<div class="card iscritti-card"><h3 class="iscritti-title">La Brigata degli iscritti <span>'+iscritti.length+'</span></h3>'
-        + '<p class="muted" style="margin:0 0 10px;">La classifica partirà dopo la prima puntata di gara. Intanto, ecco chi è già in cucina:</p>'
+      var bv = !!(state.meta && state.meta.brigate_visibili);
+      html += '<div class="card iscritti-card"><h3 class="iscritti-title">'+(bv?'Le Brigate in gara':'La Brigata degli iscritti')+' <span>'+iscritti.length+'</span></h3>'
+        + '<p class="muted" style="margin:0 0 10px;">'+(bv?'La classifica partirà dopo la prima puntata confermata. Ecco i 3 Chef di ogni squadra (tocca una foto per ingrandirla):':'La classifica partirà dopo la prima puntata di gara. Intanto, ecco chi è già in cucina:')+'</p>'
         + '<div class="iscritti-list">'
         + iscritti.map(function(t){
             var mine = state.myTeam && t.id===state.myTeam.id;
             var who = (t.profiles && t.profiles.display_name) || "";
-            return '<div class="iscritto'+(mine?' mine':'')+'">' + teamAvatarHtml(t)
-              + '<div class="iscritto-txt"><b>'+esc(displayName(t))+'</b>'+(who && who!==displayName(t)?'<small>'+esc(who)+'</small>':'')+'</div></div>';
+            var visib = !!(state.meta && state.meta.brigate_visibili) || mine;
+            var brig = visib ? teamChefsFor(t.id, true).filter(function(tc){ return tc.ruolo==="brigata"||tc.ruolo==="sostituto"; }) : [];
+            var facce = brig.length ? '<div class="iscritto-brig">' + brig.map(function(tc){
+                return '<span class="ib-chef"><img class="zoomabile" src="'+esc(concorrenteAvatarImg(tc.concorrente_id))+'" alt="" data-zoom-title="'+esc(concorrenteName(tc.concorrente_id))+'"><small>'+esc(concorrenteName(tc.concorrente_id))+'</small></span>';
+              }).join("") + '</div>' : '';
+            return '<div class="iscritto'+(mine?' mine':'')+(facce?' has-brig':'')+'">' + teamAvatarHtml(t)
+              + '<div class="iscritto-txt"><b>'+esc(displayName(t))+'</b>'+(who && who!==displayName(t)?'<small>'+esc(who)+'</small>':'')+facce+'</div></div>';
           }).join("")
         + '</div></div>';
     } else {
