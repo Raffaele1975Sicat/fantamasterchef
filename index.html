@@ -579,6 +579,15 @@
 .ib-chef{display:flex;flex-direction:column;align-items:center;width:58px;}
 .ib-chef img{width:46px;height:46px;border-radius:50%;object-fit:cover;border:2px solid #e8c26a;}
 .ib-chef small{font-size:11px;margin-top:2px;text-align:center;line-height:1.1;}
+.cl-faces{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:6px 0 4px;}
+.cl-face{text-align:center;}
+.cl-face .fig-photo{max-width:66px;}
+.cl-face .fig-photo > img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:50%;border:3px solid #e8c26a;display:block;}
+.cl-face img.fig-trend{position:absolute;bottom:-4px;right:-8px;width:28px;height:28px;}
+.cl-face b{display:block;margin-top:5px;font-size:13px;}
+.cl-face small{display:block;font-size:11.5px;color:var(--ink-dim);}
+.cl-face.is-out .fig-photo > img{filter:grayscale(1);opacity:.6;}
+.cl-ombra-q{display:flex;align-items:center;justify-content:center;aspect-ratio:1/1;border-radius:50%;border:3px dashed rgba(232,194,106,.6);font-size:28px;background:rgba(0,0,0,.25);}
 .chef-picker{display:grid;grid-template-columns:repeat(4,1fr);gap:10px 6px;margin-top:6px;}
 .picker-head{margin-top:12px;font-size:13.5px;color:var(--ink-dim);}
 .picker-head b{color:var(--gold);font-size:15px;}
@@ -1988,18 +1997,22 @@
     var isMine = state.myTeam && state.myTeam.id===team.id;
     var html = '<div style="margin-bottom:12px;"><span class="section-sub">Brigata</span><div style="margin-top:4px;">';
     if (brigata.length){
+      html += '<div class="cl-faces">';
       brigata.forEach(function(tc){
         var cc = byId(state.concorrenti, tc.concorrente_id);
-        var elimTag = (cc && cc.eliminato) ? ' <span class="badge warn" style="font-size:9px;">Eliminato</span>' : '';
-        html += '<span class="chip">'+esc(concorrenteName(tc.concorrente_id))+' <span class="muted">'+fmtNum(concorrenteCumulativo(tc.concorrente_id))+'</span>'+elimTag+'</span>';
+        html += '<div class="cl-face'+(cc&&cc.eliminato?' is-out':'')+'"><span class="fig-photo"><img class="zoomabile" src="'+esc(concorrenteAvatarImg(tc.concorrente_id))+'" alt="" data-zoom-title="'+esc(concorrenteName(tc.concorrente_id))+'">'+trendBadgeHtml(tc.concorrente_id,'fig-trend')+'</span>'
+          + '<b>'+esc(concorrenteName(tc.concorrente_id))+'</b><small>'+fmtNum(concorrenteCumulativo(tc.concorrente_id))+' pt</small></div>';
       });
+      if (ombra){
+        var sv = state.meta && state.meta.ombra_svelato;
+        html += '<div class="cl-face is-ombra"><span class="fig-photo">'+(sv?'<img class="zoomabile" src="'+esc(concorrenteAvatarImg(ombra.concorrente_id))+'" alt="" data-zoom-title="'+esc(concorrenteName(ombra.concorrente_id))+'">':'<span class="cl-ombra-q">🕶️</span>')+'</span>'
+          + '<b>'+(sv?esc(concorrenteName(ombra.concorrente_id)):'Ombra')+'</b><small>'+(sv?fmtNum(concorrenteCumulativo(ombra.concorrente_id))+' pt':'segreto')+'</small></div>';
+      }
+      html += '</div>';
     } else if (!isMine && !(state.meta && state.meta.brigate_visibili)){
       html += '<span class="muted">Le Brigate non sono ancora state rese visibili dall\'Admin.</span>';
     } else {
       html += '<span class="muted">Non ancora impostata dall\'admin.</span>';
-    }
-    if (ombra){
-      html += '<span class="chip ombra">Chef Ombra: '+(state.meta.ombra_svelato?esc(concorrenteName(ombra.concorrente_id)):"segreto")+'</span>';
     }
     html += '</div></div>';
     if (row.perEp.length){
