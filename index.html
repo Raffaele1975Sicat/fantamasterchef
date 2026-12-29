@@ -588,6 +588,8 @@
 .cl-face small{display:block;font-size:11.5px;color:var(--ink-dim);}
 .cl-face.is-out .fig-photo > img{filter:grayscale(1);opacity:.6;}
 .cl-ombra-q{display:flex;align-items:center;justify-content:center;aspect-ratio:1/1;border-radius:50%;border:3px dashed rgba(232,194,106,.6);font-size:28px;background:rgba(0,0,0,.25);}
+.chef-pos{width:30px;flex:0 0 30px;text-align:center;font-weight:800;font-size:15px;color:var(--gold);}
+.chef-rank-link{display:block;width:100%;margin:0 0 12px;font-size:14px;}
 .chef-picker{display:grid;grid-template-columns:repeat(4,1fr);gap:10px 6px;margin-top:6px;}
 .picker-head{margin-top:12px;font-size:13.5px;color:var(--ink-dim);}
 .picker-head b{color:var(--gold);font-size:15px;}
@@ -1924,6 +1926,7 @@
     var prevPos = started ? standingsDelta() : {};
     var html = heroBanner('hero-classifica.png', 'Classifica', 'Tocca una squadra per i dettagli.');
     html += montepremiHtml();
+    if (state.concorrenti.length) html += '<button type="button" class="btn ghost chef-rank-link" data-goto="concorrenti">👨‍🍳 Classifica degli Chef ›</button>';
     if (!started){
       var iscritti = state.teams.slice().sort(function(a,b){ return String(a.created_at||"").localeCompare(String(b.created_at||"")); });
       var bv = !!(state.meta && state.meta.brigate_visibili);
@@ -1979,6 +1982,8 @@
       html += '<div class="section-quote">"Stessa lega, Brigate diverse. Che vinca la più unita!" ♥</div>';
     }
     document.getElementById("panel-classifica").innerHTML = html;
+    var crl = document.querySelector("#panel-classifica .chef-rank-link");
+    if (crl) crl.addEventListener("click", function(){ selectTab("concorrenti"); });
     bindClassificaEvents();
   }
   function bindClassificaEvents(){
@@ -2243,7 +2248,7 @@
     return set[Math.abs(hash) % set.length];
   }
   function renderConcorrenti(){
-    var html = '<div class="screen-head"><img src="ico-brigata.png" alt="" class="screen-head-icon"><div><h2>Chef</h2><p class="section-sub">Tocca uno Chef per la scheda.</p></div></div>';
+    var html = '<div class="screen-head"><img src="ico-brigata.png" alt="" class="screen-head-icon"><div><h2>Classifica degli Chef</h2><p class="section-sub">Quanti punti ha portato ogni concorrente. Tocca uno Chef per la scheda.</p></div></div>';
     var rows = state.concorrenti.slice().sort(function(a,b){
       return concorrenteCumulativo(b.id)-concorrenteCumulativo(a.id) || String(a.nome).localeCompare(String(b.nome));
     });
@@ -2253,9 +2258,14 @@
         + '</div>';
     }
     html += '<div class="card" style="padding:4px 0;">';
-    rows.forEach(function(c){
+    var anyConf = state.episodes.some(function(e){ return e.confermata; });
+    var lastPts = null, lastPos = 0;
+    rows.forEach(function(c, i){
       var open = state._expandedConc===c.id;
-      html += '<div class="chip-row" data-conc-row="'+c.id+'">'
+      var pts = concorrenteCumulativo(c.id);
+      var pos = (pts === lastPts) ? lastPos : i+1; lastPts = pts; lastPos = pos;
+      var posHtml = anyConf ? '<div class="chef-pos">'+(pos===1?'🥇':pos===2?'🥈':pos===3?'🥉':pos)+'</div>' : '';
+      html += '<div class="chip-row" data-conc-row="'+c.id+'">' + posHtml
         + '<img class="chip-row-avatar zoomabile" src="'+concorrenteAvatarImg(c.id)+'" alt="" data-zoom-title="'+esc(c.nome)+'"'+(c.eliminato?' style="opacity:.4;filter:grayscale(1);"':'')+'>'
         + '<div class="chip-row-name">'+esc(c.nome)+(c.eliminato?' <span class="badge warn">Eliminato</span>':' <span class="badge ok">In gara</span>')+'</div>'
         + trendBadgeHtml(c.id, 'row-trend')
