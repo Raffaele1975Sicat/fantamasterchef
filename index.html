@@ -590,6 +590,44 @@
 .cl-ombra-q{display:flex;align-items:center;justify-content:center;aspect-ratio:1/1;border-radius:50%;border:3px dashed rgba(232,194,106,.6);font-size:28px;background:rgba(0,0,0,.25);}
 .chef-pos{width:30px;flex:0 0 30px;text-align:center;font-weight:800;font-size:15px;color:var(--gold);}
 .chef-rank-link{display:block;width:100%;margin:0 0 12px;font-size:14px;}
+.verdetto-card{background:linear-gradient(160deg,#fff4dc,#f1dfb6);color:#3a2410;border:2px solid #c9a04a;}
+.verdetto-head{display:flex;align-items:center;gap:10px;margin-bottom:8px;}
+.verdetto-head>span{font-size:28px;}
+.verdetto-head b{display:block;font-family:'Fraunces',serif;font-size:18px;color:#5a2e10;}
+.verdetto-head small{color:#8a6a3c;font-size:12px;}
+.verdetto-line{display:flex;gap:10px;align-items:center;padding:7px 0;border-top:1px dashed rgba(90,46,16,.25);}
+.verdetto-line .vi{font-size:24px;width:32px;text-align:center;}
+.verdetto-line small{display:block;font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:#8a6a3c;}
+.verdetto-line b{font-size:15px;color:#3a2410;}
+.verdetto-share{display:block;width:100%;margin-top:10px;background:#25d366 !important;color:#fff !important;border:0 !important;font-weight:700;}
+.medal-mini{font-size:14px;margin-left:5px;}
+.medals-block{margin:4px 0 12px;}
+.medals-list{display:flex;flex-direction:column;gap:6px;margin-top:6px;}
+.medal-chip{display:flex;align-items:center;gap:8px;background:rgba(232,194,106,.12);border:1px solid rgba(232,194,106,.35);border-radius:10px;padding:6px 9px;}
+.medal-chip>span{font-size:20px;}
+.medal-chip b{font-size:13.5px;}
+.medal-chip small{font-size:11.5px;color:var(--ink-dim);margin-left:auto;text-align:right;}
+.my-medals{display:flex;flex-wrap:wrap;align-items:center;gap:7px;}
+.my-medals>span:first-child{width:100%;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);}
+.medal-chip.sm{padding:4px 8px;}
+#ombra-reveal{position:fixed;inset:0;z-index:2000;background:radial-gradient(circle at 50% 30%,#2b1a0c,#0b0603 75%);overflow:auto;display:flex;justify-content:center;animation:orfade .5s ease;}
+@keyframes orfade{from{opacity:0}to{opacity:1}}
+#ombra-reveal .or-inner{max-width:420px;width:100%;padding:calc(28px + env(safe-area-inset-top)) 16px 30px;text-align:center;color:#fff3de;}
+#ombra-reveal h2{font-family:'Fraunces',serif;font-size:28px;line-height:1.15;color:#ffe9a8;margin:0 0 6px;}
+#ombra-reveal p{color:#cdb48a;margin:0 0 16px;font-size:14px;}
+.or-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:18px;}
+.or-card{perspective:800px;height:178px;}
+.or-flip{position:relative;width:100%;height:100%;transform-style:preserve-3d;animation:orflip .9s ease forwards;animation-delay:var(--d);transform:rotateY(0deg);}
+@keyframes orflip{to{transform:rotateY(180deg);}}
+.or-back,.or-front{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:14px;border:2px solid #c9a04a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:8px;}
+.or-back{background:#1a1008;}
+.or-back span{font-size:44px;}
+.or-back b{font-size:13px;color:#e8c26a;}
+.or-front{background:linear-gradient(160deg,#3b2410,#1f130a);transform:rotateY(180deg);}
+.or-front img{width:78px;height:78px;border-radius:50%;object-fit:cover;border:3px solid #e8c26a;}
+.or-front b{font-family:'Fraunces',serif;font-size:17px;color:#fff3de;}
+.or-front small{font-size:11.5px;color:#cdb48a;}
+.or-pts{font-weight:800;color:#ffe9a8;font-size:14px;}
 .chef-picker{display:grid;grid-template-columns:repeat(4,1fr);gap:10px 6px;margin-top:6px;}
 .picker-head{margin-top:12px;font-size:13.5px;color:var(--ink-dim);}
 .picker-head b{color:var(--gold);font-size:15px;}
@@ -1325,6 +1363,127 @@
     }
     return series;
   }
+
+  /* ===== Verdetto della settimana, medaglie, svelamento Ombra ===== */
+  function confirmedEpisodes(){
+    return state.episodes.filter(function(e){ return e.confermata; }).slice().sort(function(a,b){ return a.numero-b.numero; });
+  }
+  function verdettoData(){
+    var conf = confirmedEpisodes(); if (!conf.length || !state.teams.length) return null;
+    var L = conf[conf.length-1];
+    var sc = state.teams.map(function(t){ return {team:t, p: teamEpisodeScore(t, L.id)}; });
+    var max = Math.max.apply(null, sc.map(function(x){ return x.p; }));
+    var min = Math.min.apply(null, sc.map(function(x){ return x.p; }));
+    var top = sc.filter(function(x){ return x.p===max; }), bot = sc.filter(function(x){ return x.p===min; });
+    var chefs = state.concorrenti.map(function(c){ var bp = basePoints(L.id, c.id); return {c:c, p: bp.bonus+bp.penalty}; });
+    var cmax = Math.max.apply(null, chefs.map(function(x){ return x.p; }));
+    var topChef = chefs.filter(function(x){ return x.p===cmax && cmax>0; });
+    var sorpasso = null;
+    if (conf.length >= 2){
+      var prev = standingsDelta(), now = computeStandings();
+      now.forEach(function(r){ var pp = prev[r.team.id]; if (pp!=null){ var d = pp - r.pos; if (d>0 && (!sorpasso || d>sorpasso.d)) sorpasso = {team:r.team, d:d}; } });
+    }
+    function names(arr){ return arr.slice(0,2).map(function(x){ return displayName(x.team); }).join(" e ") + (arr.length>2 ? " e altri" : ""); }
+    var lines = [];
+    lines.push({ico:"🔥", lab:"Squadra della settimana", txt: names(top) + " (" + fmtNum(max) + ")"});
+    if (topChef.length) lines.push({ico:"👨‍🍳", lab:"Chef della settimana", txt: topChef.slice(0,2).map(function(x){ return x.c.nome; }).join(" e ") + " (" + fmtNum(cmax) + ")"});
+    if (sorpasso) lines.push({ico:"🚀", lab:"Sorpasso", txt: displayName(sorpasso.team) + " sale di " + sorpasso.d + (sorpasso.d===1?" posto":" posti")});
+    if (min < max) lines.push({ico:"🥄", lab:"Cucchiaio di legno", txt: names(bot) + " (" + fmtNum(min) + ")"});
+    return {numero: L.numero, lines: lines};
+  }
+  function verdettoHtml(){
+    var v = verdettoData(); if (!v) return "";
+    return '<div class="card verdetto-card"><div class="verdetto-head"><span>📰</span><div><b>Il verdetto della settimana</b><small>Puntata ' + v.numero + '</small></div></div>'
+      + v.lines.map(function(l){ return '<div class="verdetto-line"><span class="vi">'+l.ico+'</span><div><small>'+esc(l.lab)+'</small><b>'+esc(l.txt)+'</b></div></div>'; }).join("")
+      + '<button type="button" class="btn sm ghost verdetto-share" id="verdetto-share">📲 Condividi su WhatsApp</button></div>';
+  }
+  function verdettoShare(){
+    var v = verdettoData(); if (!v) return;
+    var W=1080, H=1350, cv=document.createElement("canvas"); cv.width=W; cv.height=H; var g=cv.getContext("2d");
+    var gr=g.createLinearGradient(0,0,0,H); gr.addColorStop(0,"#3b2410"); gr.addColorStop(1,"#1b1008"); g.fillStyle=gr; g.fillRect(0,0,W,H);
+    g.strokeStyle="#c9a04a"; g.lineWidth=14; g.strokeRect(30,30,W-60,H-60);
+    g.textAlign="center"; g.fillStyle="#e8c26a"; g.font="bold 46px Georgia, serif"; g.fillText("FANTA MASTERCHEF", W/2, 140);
+    g.fillStyle="#fff3de"; g.font="bold 78px Georgia, serif"; g.fillText("Il verdetto", W/2, 250); g.fillText("della settimana", W/2, 340);
+    g.fillStyle="#cdb48a"; g.font="40px Georgia, serif"; g.fillText("Puntata " + v.numero, W/2, 410);
+    var y = 540, step = Math.min(190, Math.floor((H - 200 - 540) / v.lines.length));
+    v.lines.forEach(function(l){
+      g.textAlign="center"; g.font="84px sans-serif"; g.fillText(l.ico, 170, y+62);
+      g.textAlign="left"; g.fillStyle="#e8c26a"; g.font="bold 36px Georgia, serif"; g.fillText(l.lab.toUpperCase(), 250, y+20);
+      g.fillStyle="#fff3de"; g.font="bold 50px Georgia, serif";
+      var t = l.txt; var maxW = W-300;
+      if (g.measureText(t).width > maxW){ while (g.measureText(t + "…").width > maxW && t.length > 5) t = t.slice(0,-1); t += "…"; }
+      g.fillText(t, 250, y+82); y += step;
+    });
+    g.fillStyle="#cdb48a"; g.font="italic 36px Georgia, serif"; g.textAlign="center"; g.fillText("Stessa lega, Brigate diverse ♥", W/2, H-80);
+    cv.toBlob(function(blob){
+      var file = new File([blob], "verdetto-puntata-" + v.numero + ".png", {type:"image/png"});
+      if (navigator.canShare && navigator.canShare({files:[file]})){
+        navigator.share({files:[file], title:"Il verdetto della settimana"}).catch(function(){});
+      } else {
+        var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+        toast("Immagine salvata: ora puoi mandarla su WhatsApp.");
+      }
+    }, "image/png");
+  }
+  var MEDAL_INFO = {
+    vetta:{ico:"👑", lab:"In vetta", desc:"È stato primo in classifica"},
+    re:{ico:"🔥", lab:"Re della puntata", desc:"Ha fatto più punti di tutti in una puntata"},
+    rimonta:{ico:"🚀", lab:"Rimonta", desc:"Ha guadagnato 3 o più posizioni in una settimana"},
+    stratega:{ico:"🃏", lab:"Stratega", desc:"Ha giocato una carta"},
+    superstite:{ico:"🛡️", lab:"Sopravvissuto", desc:"Brigata ancora intera dopo 5 puntate"}
+  };
+  function teamMedals(team){
+    var conf = confirmedEpisodes(); var out = [];
+    if (!conf.length) return out;
+    var series = positionSeriesFor(team.id);
+    if (series.some(function(x){ return x.pos===1; })) out.push("vetta");
+    var re = conf.some(function(ep){
+      var mine = teamEpisodeScore(team, ep.id); if (mine <= 0) return false;
+      return state.teams.every(function(t){ return teamEpisodeScore(t, ep.id) <= mine; });
+    });
+    if (re) out.push("re");
+    for (var i=1;i<series.length;i++){ if (series[i-1].pos - series[i].pos >= 3){ out.push("rimonta"); break; } }
+    var confIds = conf.map(function(e){ return e.id; });
+    if (state.activations.some(function(a){ return a.team_id===team.id && confIds.indexOf(a.episode_id)>=0; })) out.push("stratega");
+    if (conf.length >= 5){
+      var br = teamChefsFor(team.id, true).filter(function(tc){ return tc.ruolo==="brigata"; });
+      if (br.length===3 && br.every(function(tc){ var c = byId(state.concorrenti, tc.concorrente_id); return c && !c.eliminato; })) out.push("superstite");
+    }
+    return out;
+  }
+  function medalsInline(team){
+    return teamMedals(team).map(function(k){ return '<span class="medal-mini" title="'+esc(MEDAL_INFO[k].lab)+'">'+MEDAL_INFO[k].ico+'</span>'; }).join("");
+  }
+  function medalsBlock(team){
+    var m = teamMedals(team); if (!m.length) return "";
+    return '<div class="medals-block"><span class="section-sub">Medaglie</span><div class="medals-list">'
+      + m.map(function(k){ var i = MEDAL_INFO[k]; return '<span class="medal-chip"><span>'+i.ico+'</span><b>'+esc(i.lab)+'</b><small>'+esc(i.desc)+'</small></span>'; }).join("") + '</div></div>';
+  }
+  function ombraRevealKey(){ return "fmcOmbraReveal_" + String((state.meta && state.meta.stagione_label) || "s"); }
+  function maybeShowOmbraReveal(force){
+    if (!state.meta || !state.meta.ombra_svelato) return;
+    var key = ombraRevealKey();
+    try { if (!force && localStorage.getItem(key)) return; } catch(e){}
+    var ombre = state.teamChefs.filter(function(tc){ return tc.ruolo==="ombra" && tc.attivo; });
+    if (!ombre.length) return;
+    if (document.getElementById("ombra-reveal")) return;
+    var items = ombre.map(function(tc){ var t = byId(state.teams, tc.team_id); return {team:t, tc:tc, pts: t ? teamOmbraAccumulato(t) : 0}; }).filter(function(x){ return x.team; });
+    items.sort(function(a,b){ return b.pts - a.pts; });
+    var wrap = document.createElement("div"); wrap.id = "ombra-reveal";
+    wrap.innerHTML = '<div class="or-inner"><h2>🕶️ Gli Chef Ombra<br>escono dall\'ombra!</h2><p>Ecco chi cucinava di nascosto per ogni Brigata.</p><div class="or-grid">'
+      + items.map(function(x, i){
+          return '<div class="or-card" style="--d:'+(0.6 + i*0.7)+'s"><div class="or-flip"><div class="or-back"><span>🕶️</span><b>'+esc(displayName(x.team))+'</b></div>'
+            + '<div class="or-front"><img src="'+esc(concorrenteAvatarImg(x.tc.concorrente_id))+'" alt=""><b>'+esc(concorrenteName(x.tc.concorrente_id))+'</b><small>'+esc(displayName(x.team))+'</small><span class="or-pts">'+fmtNum(x.pts)+' pt</span></div></div></div>';
+        }).join("")
+      + '</div><button type="button" class="btn primary" id="or-close">🏆 Vai alla nuova classifica</button></div>';
+    document.body.appendChild(wrap);
+    try { localStorage.setItem(key, "1"); } catch(e){}
+    document.getElementById("or-close").addEventListener("click", function(){ wrap.remove(); selectTab("classifica"); });
+  }
+  document.addEventListener("click", function(ev){
+    if (ev.target.closest && ev.target.closest("#verdetto-share")){ ev.preventDefault(); verdettoShare(); }
+    if (ev.target.closest && ev.target.closest("#rivedi-ombra")){ ev.preventDefault(); maybeShowOmbraReveal(true); }
+  });
   function concorrenteCumulativo(concorrenteId){
     var total = 0;
     state.episodes.filter(function(e){return e.confermata;}).forEach(function(ep){ var bp = basePoints(ep.id, concorrenteId); total += bp.bonus+bp.penalty; });
@@ -1778,6 +1937,9 @@
       + '</div></div>';
     html += countdownHtml(team, brigata, nextDraft);
     html += montepremiHtml();
+    html += verdettoHtml();
+    var myMed = state.myTeam ? teamMedals(state.myTeam) : [];
+    if (myMed.length) html += '<div class="card my-medals"><span>Le tue medaglie</span>' + myMed.map(function(k){ return '<span class="medal-chip sm"><span>'+MEDAL_INFO[k].ico+'</span><b>'+esc(MEDAL_INFO[k].lab)+'</b></span>'; }).join('') + '</div>';
     html += '<div class="action-board"><div class="home-actions">'
       +'<div class="home-action" data-goto="carte"><div class="home-action-icon"><img src="nav-carte.png" alt=""></div><h3>Le tue Carte</h3><span>'+(team?remaining+'★ disponibili':'Scopri e colleziona')+'</span></div>'
       +'<div class="home-action" data-goto="classifica"><div class="home-action-icon"><img src="nav-classifica.png" alt=""></div><h3>Classifica</h3><span>'+(myRow?((confirmed.length?'Sei #'+myRow.pos+' · '+fmtNum(myRow.total)+' punti':(nextDraft&&nextDraft.data?'Si parte il '+nextDraft.data.slice(8,10)+'/'+nextDraft.data.slice(5,7):'Si parte presto'))):'Vedi come va la lega')+'</span></div>'
@@ -1927,6 +2089,7 @@
     var html = heroBanner('hero-classifica.png', 'Classifica', 'Tocca una squadra per i dettagli.');
     html += montepremiHtml();
     if (state.concorrenti.length) html += '<button type="button" class="btn ghost chef-rank-link" data-goto="concorrenti">👨‍🍳 Classifica degli Chef ›</button>';
+    if (state.meta && state.meta.ombra_svelato) html += '<button type="button" class="btn ghost chef-rank-link" id="rivedi-ombra">🕶️ Rivedi lo svelamento degli Chef Ombra</button>';
     if (!started){
       var iscritti = state.teams.slice().sort(function(a,b){ return String(a.created_at||"").localeCompare(String(b.created_at||"")); });
       var bv = !!(state.meta && state.meta.brigate_visibili);
@@ -1969,7 +2132,7 @@
           + '<div class="classifica-row-head" data-team-row="'+r.team.id+'">'
           + '<div class="classifica-num">'+numHtml+'</div>'
           + teamAvatarHtml(r.team)
-          + '<div class="classifica-name"><span class="team-name">'+esc(displayName(r.team))+'</span>'+(mine?'<span class="classifica-mine-tag">Tu</span>':'')+subHtml+'</div>'
+          + '<div class="classifica-name"><span class="team-name">'+esc(displayName(r.team))+'</span>'+medalsInline(r.team)+(mine?'<span class="classifica-mine-tag">Tu</span>':'')+subHtml+'</div>'
           + '<div class="classifica-points"><b>'+fmtNum(r.total)+'</b><span class="classifica-points-sub">punti</span></div>'
           + '<div class="classifica-chevron">›</div>'
           + '</div>';
@@ -1997,6 +2160,7 @@
   }
   function teamDetailHtml(row){
     var team = row.team;
+    var medHtml = medalsBlock(team);
     var brigata = teamChefsFor(team.id, true).filter(function(tc){ return tc.ruolo==="brigata"||tc.ruolo==="sostituto"; });
     var ombra = state.teamChefs.filter(function(tc){ return tc.team_id===team.id && tc.ruolo==="ombra" && tc.attivo; })[0];
     var isMine = state.myTeam && state.myTeam.id===team.id;
@@ -2019,7 +2183,7 @@
     } else {
       html += '<span class="muted">Non ancora impostata dall\'admin.</span>';
     }
-    html += '</div></div>';
+    html += '</div></div>' + medHtml;
     if (row.perEp.length){
       var running = Number(team.punti_ingresso||0);
       var series = row.perEp.map(function(p){ running += p.punti; return {y:running}; });
@@ -3613,6 +3777,7 @@
   function renderAll(){
     renderHome(); renderClassifica(); renderSquadra(); renderConcorrenti(); renderPuntate(); renderCarte(); renderChat(); renderRegolamento(); renderAdmin();
     selectTab(state.activeTab);
+    try { maybeShowOmbraReveal(false); } catch(e){}
   }
 
   /* ============ boot ============ */
